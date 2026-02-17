@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HL Funnel Weekly</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+    :root {
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --bg-body: #f3f4f6;
+        --bg-card: #ffffff;
+        --text-main: #111827;
+        --text-sub: #6b7280;
+        --border: #e5e7eb;
+        --success: #059669;
+        --danger: #dc2626;
+        --radius: 8px;
+        --shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px 0 rgba(0,0,0,0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); font-size: 14px; -webkit-font-smoothing: antialiased; padding-bottom: 40px; }
+
+    .header {
+        background: var(--bg-card); border-bottom: 1px solid var(--border);
+        padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;
+        position: sticky; top: 0; z-index: 50;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .header-brand { display: flex; align-items: center; gap: 12px; }
+    .header-icon { font-size: 20px; background: #eff6ff; color: var(--primary); padding: 8px; border-radius: 8px; }
+    .header h1 { font-size: 18px; font-weight: 700; color: var(--text-main); }
+    .header p  { font-size: 12px; color: var(--text-sub); }
+
+    .container { max-width: 1700px; margin: 24px auto; padding: 0 24px; }
+
+    /* ── FILTERS ── */
+    .filter-bar {
+        background: var(--bg-card); border-radius: var(--radius);
+        box-shadow: var(--shadow); border: 1px solid var(--border);
+        padding: 20px; margin-bottom: 24px;
+        display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end;
+    }
+    .input-group { display: flex; flex-direction: column; gap: 6px; min-width: 180px; flex: 1; }
+    .input-group label { font-size: 12px; font-weight: 600; color: var(--text-sub); text-transform: uppercase; letter-spacing: 0.5px; }
+    .input-wrap { position: relative; }
+    .form-input {
+        width: 100%; padding: 10px 12px; padding-right: 36px;
+        border: 1px solid var(--border); border-radius: 6px;
+        font-size: 13px; font-family: inherit; color: var(--text-main);
+        transition: all 0.2s; background: #f9fafb; cursor: pointer;
+    }
+    .form-input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .input-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #9ca3af; pointer-events: none; }
+
+    .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn { padding: 10px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-secondary { background: white; border: 1px solid var(--border); color: var(--text-main); }
+    .btn-secondary:hover { background: #f9fafb; }
+    .btn-file { background: #eff6ff; color: var(--primary); border: 1px dashed #bfdbfe; }
+    .btn-file:hover { background: #dbeafe; border-color: var(--primary); }
+    #fileInput { display: none; }
+    #file-status { font-size: 11px; color: var(--text-sub); }
+
+    /* ── DASHBOARD ── */
+    .dashboard { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1024px) { .dashboard { grid-template-columns: 1fr; } }
+
+    .card {
+        background: var(--bg-card); border-radius: var(--radius);
+        box-shadow: var(--shadow); border: 1px solid var(--border);
+        overflow: hidden;
+    }
+    .card-header {
+        padding: 14px 20px; border-bottom: 1px solid var(--border);
+        display: flex; justify-content: space-between; align-items: center;
+        background: #fdfdfd;
+    }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text-main); }
+    .badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 12px; background: #f3f4f6; color: var(--text-sub); }
+
+    /* ── FUNNEL TABLE ── */
+    .funnel-table { width: 100%; border-collapse: collapse; }
+    .funnel-table td { padding: 11px 20px; border-bottom: 1px solid #f3f4f6; }
+    .funnel-table tr:last-child td { border-bottom: none; }
+    .row-count td { background: white; }
+    .lbl-main { font-size: 13px; font-weight: 600; color: var(--text-main); }
+    .val-main { font-size: 14px; font-weight: 700; color: var(--text-main); text-align: right; }
+    .row-pct td { background: #fbfbfb; padding-top: 7px !important; padding-bottom: 7px !important; }
+    .lbl-sub { font-size: 11px; color: var(--text-sub); padding-left: 12px; }
+    .val-sub { font-size: 12px; font-weight: 600; color: var(--primary); text-align: right; }
+
+    /* ── CITY MATRIX ── */
+    .scroll-container {
+        overflow: auto; max-height: calc(100vh - 200px);
+        scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;
+    }
+    .scroll-container::-webkit-scrollbar { height: 7px; width: 7px; }
+    .scroll-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+    .matrix-table { border-collapse: separate; border-spacing: 0; font-size: 12px; }
+
+    /* Header row */
+    .matrix-table thead th {
+        padding: 11px 18px; font-weight: 600; font-size: 11px;
+        text-transform: uppercase; letter-spacing: 0.4px;
+        border-bottom: 2px solid var(--border); border-right: 1px solid var(--border);
+        background: #f9fafb; color: var(--text-sub); white-space: nowrap;
+        position: sticky; top: 0; z-index: 20; text-align: center;
+    }
+    .matrix-table thead th:first-child {
+        text-align: left; position: sticky; left: 0; z-index: 30;
+        border-right: 2px solid var(--border); min-width: 185px;
+        background: #f3f4f6;
+    }
+    .matrix-table thead th.th-total {
+        background: #eff6ff; color: var(--primary);
+        border-right: 2px solid #dbeafe;
+    }
+
+    /* Body cells */
+    .matrix-table tbody td {
+        padding: 9px 14px; border-bottom: 1px solid var(--border);
+        border-right: 1px solid #f3f4f6; text-align: center;
+        white-space: nowrap; background: white;
+    }
+
+    /* Sticky metric label column */
+    .matrix-table tbody td.col-metric {
+        position: sticky; left: 0; z-index: 10;
+        background: white; border-right: 2px solid var(--border);
+        text-align: left; font-weight: 900; color: var(--text-main);
+        font-size: 12px;
+    }
+
+    /* Total column */
+    .matrix-table tbody td.col-total {
+        background: #eff6ff !important; font-weight: 700;
+        color: var(--primary); border-right: 2px solid #dbeafe;
+    }
+
+    /* Pct rows */
+    .matrix-table tbody tr.tr-pct td {
+        background: #fafafa; font-size: 12px;
+        padding-top: 6px; padding-bottom: px;
+    }
+    .matrix-table tbody tr.tr-pct td.col-metric {
+        background: #fafafa; color: var(--text-sub);
+        padding-left: 22px; font-size: 11px; font-weight: 400;
+    }
+    .matrix-table tbody tr.tr-pct td.col-total {
+        background: #eff6ff !important;
+    }
+
+    /* Hover */
+    .matrix-table tbody tr:hover td             { background: #f0f7ff; }
+    .matrix-table tbody tr:hover td.col-metric  { background: #f0f7ff; }
+    .matrix-table tbody tr:hover td.col-total   { background: #dbeafe !important; }
+
+    /* ── COLOR CLASSES FOR PCT CELLS ──
+       These must NOT have background — only text color + weight
+       so they work on both white and #fafafa row backgrounds     */
+    .clr-green   { color: #059669 !important; font-weight: 700 !important; }
+    .clr-red     { color: #dc2626 !important; font-weight: 600 !important; }
+    .clr-neutral { color: #9ca3af !important; }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-sub); }
+    .empty-icon { font-size: 38px; margin-bottom: 12px; opacity: 0.45; }
+
+    /* ── DATE PICKER ── */
+    .dp-popup {
+        display: none; position: absolute; top: 110%; left: 0; z-index: 200;
+        background: white; border: 1px solid var(--border); border-radius: 12px;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12);
+        padding: 16px; width: 278px; font-family: 'Inter', sans-serif;
+    }
+    .dp-popup.open { display: block; }
+    .dp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .dp-nav-btn { background: none; border: none; cursor: pointer; padding: 5px 9px; border-radius: 5px; color: var(--text-sub); font-size: 14px; }
+    .dp-nav-btn:hover { background: #f3f4f6; color: var(--text-main); }
+    .dp-title { font-weight: 600; font-size: 13px; cursor: pointer; padding: 4px 8px; border-radius: 5px; }
+    .dp-title:hover { background: #f3f4f6; }
+    .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .dp-day-lbl { text-align: center; font-size: 10px; color: #9ca3af; font-weight: 600; padding: 4px 0; }
+    .dp-day { text-align: center; font-size: 12px; padding: 8px 0; border-radius: 6px; cursor: pointer; color: var(--text-main); transition: background 0.1s; }
+    .dp-day:hover { background: #f3f4f6; }
+    .dp-day.selected { background: var(--primary); color: white; font-weight: 600; }
+    .dp-day.today { color: var(--primary); font-weight: 700; border: 1px solid #bfdbfe; }
+    .dp-day.mute { color: #e5e7eb; }
+    .dp-footer { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .dp-btn-sm { padding: 6px 14px; font-size: 11px; font-weight: 600; border-radius: 5px; border: none; cursor: pointer; font-family: inherit; }
+    .dp-btn-cancel { background: #f3f4f6; color: var(--text-sub); }
+    .dp-btn-apply  { background: var(--primary); color: white; }
+    .dp-ym-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .dp-ym-item { text-align: center; padding: 10px 4px; border-radius: 6px; cursor: pointer; font-size: 12px; border: 1px solid transparent; }
+    .dp-ym-item:hover { background: #f3f4f6; }
+    .dp-ym-item.active { background: #eff6ff; color: var(--primary); border-color: #bfdbfe; font-weight: 600; }
+    .dp-year-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .dp-year-lbl { font-weight: 600; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-brand">
+        <div class="header-icon">📊</div>
+        <div>
+            <h1>HL Funnel Weekly Analytics</h1>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+
+    <div class="filter-bar">
+        <div class="input-group">
+            <label>Start Date</label>
+            <div class="input-wrap date-wrap" id="dp-start-wrap">
+                <input type="text" class="form-input" id="startDateDisplay" placeholder="All time" readonly onclick="toggleDP('start')">
+                <span class="input-icon">📅</span>
+                <input type="hidden" id="startDate">
+                <div class="dp-popup" id="dp-start"></div>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>End Date</label>
+            <div class="input-wrap date-wrap" id="dp-end-wrap">
+                <input type="text" class="form-input" id="endDateDisplay" placeholder="All time" readonly onclick="toggleDP('end')">
+                <span class="input-icon">📅</span>
+                <input type="hidden" id="endDate">
+                <div class="dp-popup" id="dp-end"></div>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>Campaign ID</label>
+            <div class="input-wrap">
+                <input type="text" class="form-input" id="campaignId" placeholder="e.g. 186" style="cursor:text;">
+                <span class="input-icon">🔍</span>
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;justify-content:flex-end;">
+            <div class="btn-row">
+                <button class="btn btn-primary" onclick="applyFilters()">Search</button>
+                <label class="btn btn-file" for="fileInput">Upload CSV
+                    <input type="file" id="fileInput" accept=".tsv,.csv,.txt" onchange="loadFile(event)"/>
+                </label>
+            </div>
+            <span id="file-status"></span>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Overall(Avg/Day)</span>
+                <span class="badge" id="funnelSub">0 Campaigns</span>
+            </div>
+            <div id="funnelBody">
+                <div class="empty-state"><div class="empty-icon">📉</div><p>Load data to view funnel</p></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Citywise(Absolute)</span>
+                <span class="badge" id="citySub">0 Cities</span>
+            </div>
+            <div class="scroll-container" id="cityWrap">
+                <div class="empty-state"><div class="empty-icon">🏙️</div><p>Load data to view matrix</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── DATE PICKER ──────────────────────────────────────────────────
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOWS   = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+const dpState = {
+  start: { year:new Date().getFullYear(), month:new Date().getMonth(), selected:null, showMY:false },
+  end:   { year:new Date().getFullYear(), month:new Date().getMonth(), selected:null, showMY:false },
+};
+
+function toggleDP(id) {
+  const popup = document.getElementById(`dp-${id}`);
+  const isOpen = popup.classList.contains('open');
+  document.querySelectorAll('.dp-popup').forEach(p => p.classList.remove('open'));
+  if (!isOpen) { renderDP(id); popup.classList.add('open'); }
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.date-wrap')) document.querySelectorAll('.dp-popup').forEach(p => p.classList.remove('open'));
+});
+
+function renderDP(id) {
+  const st = dpState[id], popup = document.getElementById(`dp-${id}`), today = new Date();
+  if (st.showMY) {
+    let h = `<div class="dp-year-row">
+      <button class="dp-nav-btn" onclick="chYear('${id}',-1)">◀</button>
+      <span class="dp-year-lbl">${st.year}</span>
+      <button class="dp-nav-btn" onclick="chYear('${id}',1)">▶</button>
+    </div><div class="dp-ym-grid">`;
+    MONTHS.forEach((m,i) => {
+      h += `<div class="dp-ym-item ${i===st.month?'active':''}" onclick="selMonth('${id}',${i})">${m.slice(0,3)}</div>`;
+    });
+    h += `</div><div class="dp-footer"><button class="dp-btn-sm dp-btn-cancel" onclick="dpState['${id}'].showMY=false;renderDP('${id}')">← Back</button></div>`;
+    popup.innerHTML = h; return;
+  }
+  const first = new Date(st.year, st.month, 1).getDay();
+  const days  = new Date(st.year, st.month+1, 0).getDate();
+  const prev  = new Date(st.year, st.month, 0).getDate();
+  let h = `<div class="dp-header">
+    <button class="dp-nav-btn" onclick="chMonth('${id}',-1)">◀</button>
+    <span class="dp-title" onclick="toggleMY('${id}')">${MONTHS[st.month]} ${st.year}</span>
+    <button class="dp-nav-btn" onclick="chMonth('${id}',1)">▶</button>
+  </div><div class="dp-grid">`;
+  DOWS.forEach(d => { h += `<div class="dp-day-lbl">${d}</div>`; });
+  for (let i=0;i<first;i++) h += `<div class="dp-day mute">${prev-first+1+i}</div>`;
+  for (let d=1;d<=days;d++) {
+    const ds  = `${st.year}-${String(st.month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const sel = st.selected===ds?'selected':'';
+    const tod = today.getFullYear()===st.year&&today.getMonth()===st.month&&today.getDate()===d?'today':'';
+    h += `<div class="dp-day ${sel} ${tod}" onclick="selDay('${id}','${ds}')">${d}</div>`;
+  }
+  const rem = (first+days)%7===0?0:7-(first+days)%7;
+  for (let i=1;i<=rem;i++) h += `<div class="dp-day mute">${i}</div>`;
+  h += `</div><div class="dp-footer">
+    <button class="dp-btn-sm dp-btn-cancel" onclick="clearDP('${id}')">Clear</button>
+    <button class="dp-btn-sm dp-btn-apply"  onclick="closeDP('${id}')">Done</button>
+  </div>`;
+  popup.innerHTML = h;
+}
+
+function chMonth(id,d){ const s=dpState[id];s.month+=d;if(s.month<0){s.month=11;s.year--;}if(s.month>11){s.month=0;s.year++;}renderDP(id); }
+function chYear(id,d) { dpState[id].year+=d; renderDP(id); }
+function toggleMY(id) { dpState[id].showMY=true; renderDP(id); }
+function selMonth(id,m){ dpState[id].month=m; dpState[id].showMY=false; renderDP(id); }
+function selDay(id,ds) {
+  dpState[id].selected=ds;
+  document.getElementById(`${id}Date`).value=ds;
+  document.getElementById(`${id}DateDisplay`).value=fmtDate(ds);
+  renderDP(id);
+}
+function clearDP(id) {
+  dpState[id].selected=null;
+  document.getElementById(`${id}Date`).value='';
+  document.getElementById(`${id}DateDisplay`).value='';
+  renderDP(id);
+}
+function closeDP(id){ document.getElementById(`dp-${id}`).classList.remove('open'); }
+function fmtDate(d){ if(!d)return''; const [y,m,day]=d.split('-'); return `${day} ${MONTHS[+m-1].slice(0,3)} ${y}`; }
+
+// ── DATA ─────────────────────────────────────────────────────────
+const CITIES = ['Ahmedabad','Bangalore','Chandigarh','Chennai','Coimbatore','Delhi','Hyderabad','Jaipur','Kolkata','Mumbai','Pune'];
+
+const SAMPLE = [
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP001", final_datacity:"Mumbai",     unique_leads:420, attemptedCnt_7days:380, connectedCnt_7days:210, appointmentCnt:22, LeadsCallTime_30sec_upto_1min:40, LeadsCallTime_1min_upto_2min:55, LeadsCallTime_2min_upto_3min:48, LeadsCallTime_ge_3min:35, appointment_attended:8 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP002", final_datacity:"Delhi",       unique_leads:510, attemptedCnt_7days:460, connectedCnt_7days:270, appointmentCnt:18, LeadsCallTime_30sec_upto_1min:55, LeadsCallTime_1min_upto_2min:70, LeadsCallTime_2min_upto_3min:62, LeadsCallTime_ge_3min:45, appointment_attended:7 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP003", final_datacity:"Bangalore",  unique_leads:290, attemptedCnt_7days:255, connectedCnt_7days:140, appointmentCnt:12, LeadsCallTime_30sec_upto_1min:28, LeadsCallTime_1min_upto_2min:35, LeadsCallTime_2min_upto_3min:30, LeadsCallTime_ge_3min:22, appointment_attended:4 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP004", final_datacity:"Hyderabad",  unique_leads:360, attemptedCnt_7days:320, connectedCnt_7days:185, appointmentCnt:14, LeadsCallTime_30sec_upto_1min:36, LeadsCallTime_1min_upto_2min:45, LeadsCallTime_2min_upto_3min:40, LeadsCallTime_ge_3min:30, appointment_attended:5 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP005", final_datacity:"Pune",        unique_leads:240, attemptedCnt_7days:210, connectedCnt_7days:120, appointmentCnt:9,  LeadsCallTime_30sec_upto_1min:22, LeadsCallTime_1min_upto_2min:30, LeadsCallTime_2min_upto_3min:25, LeadsCallTime_ge_3min:18, appointment_attended:3 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP006", final_datacity:"Chennai",     unique_leads:170, attemptedCnt_7days:150, connectedCnt_7days:88,  appointmentCnt:7,  LeadsCallTime_30sec_upto_1min:16, LeadsCallTime_1min_upto_2min:22, LeadsCallTime_2min_upto_3min:18, LeadsCallTime_ge_3min:12, appointment_attended:2 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP007", final_datacity:"Kolkata",     unique_leads:265, attemptedCnt_7days:238, connectedCnt_7days:130, appointmentCnt:11, LeadsCallTime_30sec_upto_1min:25, LeadsCallTime_1min_upto_2min:32, LeadsCallTime_2min_upto_3min:28, LeadsCallTime_ge_3min:20, appointment_attended:3 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP008", final_datacity:"Jaipur",      unique_leads:130, attemptedCnt_7days:112, connectedCnt_7days:60,  appointmentCnt:5,  LeadsCallTime_30sec_upto_1min:11, LeadsCallTime_1min_upto_2min:14, LeadsCallTime_2min_upto_3min:12, LeadsCallTime_ge_3min:8,  appointment_attended:2 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP009", final_datacity:"Ahmedabad",   unique_leads:195, attemptedCnt_7days:175, connectedCnt_7days:95,  appointmentCnt:8,  LeadsCallTime_30sec_upto_1min:18, LeadsCallTime_1min_upto_2min:24, LeadsCallTime_2min_upto_3min:20, LeadsCallTime_ge_3min:14, appointment_attended:3 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP010",  final_datacity:"coimbatore", unique_leads:80,  attemptedCnt_7days:70,  connectedCnt_7days:38,  appointmentCnt:3,  LeadsCallTime_30sec_upto_1min:7,  LeadsCallTime_1min_upto_2min:9,  LeadsCallTime_2min_upto_3min:7,  LeadsCallTime_ge_3min:5,  appointment_attended:1 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP010B", final_datacity:"Coimbatore", unique_leads:120, attemptedCnt_7days:105, connectedCnt_7days:58,  appointmentCnt:5,  LeadsCallTime_30sec_upto_1min:10, LeadsCallTime_1min_upto_2min:14, LeadsCallTime_2min_upto_3min:11, LeadsCallTime_ge_3min:8,  appointment_attended:1 },
+  { start_date:"2024-01-01", end_date:"2024-01-31", campaign_id:"CAMP011",  final_datacity:"Chandigarh", unique_leads:155, attemptedCnt_7days:138, connectedCnt_7days:72,  appointmentCnt:6,  LeadsCallTime_30sec_upto_1min:13, LeadsCallTime_1min_upto_2min:18, LeadsCallTime_2min_upto_3min:15, LeadsCallTime_ge_3min:10, appointment_attended:2 },
+];
+
+let allData = [...SAMPLE];
+
+function loadFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const lines = ev.target.result.trim().split(/\r?\n/);
+      const sep   = lines[0].includes('\t') ? '\t' : ',';
+      const hdrs  = lines[0].split(sep).map(h => h.trim());
+      const data  = [];
+      for (let i=1;i<lines.length;i++) {
+        if (!lines[i].trim()) continue;
+        const vals=lines[i].split(sep), obj={};
+        hdrs.forEach((h,idx)=>{ const v=(vals[idx]||'').trim(); obj[h]=isNaN(v)||v===''?v:Number(v); });
+        data.push(obj);
+      }
+      allData = data;
+      const s = document.getElementById('file-status');
+      s.textContent = `✅ ${file.name} (${data.length} rows)`;
+      s.style.color = '#059669';
+      applyFilters();
+    } catch { alert('Parse error.'); }
+  };
+  reader.readAsText(file);
+}
+
+function applyFilters() {
+  const sd  = document.getElementById('startDate').value;
+  const ed  = document.getElementById('endDate').value;
+  const cid = document.getElementById('campaignId').value.trim().toLowerCase();
+  const rows = allData.filter(r => {
+    if (sd  && r.start_date < sd) return false;
+    if (ed  && r.end_date   > ed) return false;
+    if (cid && !String(r.campaign_id).toLowerCase().includes(cid)) return false;
+    return true;
+  });
+  renderAll(rows);
+}
+
+function resetFilters() {
+  clearDP('start'); clearDP('end');
+  document.getElementById('campaignId').value='';
+  renderAll([]);
+}
+
+function normalizeCity(city) {
+  if (!city) return 'Unknown';
+  return city.trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function calc(r) {
+  const co = r.connectedCnt_7days||0;
+  const lt = co-(r.LeadsCallTime_30sec_upto_1min||0)-(r.LeadsCallTime_1min_upto_2min||0)-(r.LeadsCallTime_2min_upto_3min||0)-(r.LeadsCallTime_ge_3min||0);
+  const p  = (a,b) => b ? (a/b)*100 : 0;
+  return {
+    ul:  r.unique_leads||0,
+    at:  r.attemptedCnt_7days||0,           atP:  p(r.attemptedCnt_7days, r.unique_leads),
+    co,                                     coP:  p(co, r.attemptedCnt_7days),
+    lt:  Math.max(lt,0),                    ltP:  p(Math.max(lt,0), co),
+    c1:  r.LeadsCallTime_30sec_upto_1min||0, c1P: p(r.LeadsCallTime_30sec_upto_1min, co),
+    c2:  r.LeadsCallTime_1min_upto_2min||0,  c2P: p(r.LeadsCallTime_1min_upto_2min,  co),
+    c3:  r.LeadsCallTime_2min_upto_3min||0,  c3P: p(r.LeadsCallTime_2min_upto_3min,  co),
+    c4:  r.LeadsCallTime_ge_3min||0,         c4P: p(r.LeadsCallTime_ge_3min,          co),
+    ap:  r.appointmentCnt||0,                apP:  p(r.appointmentCnt, co),
+    at2: r.appointment_attended||0,          at2P: p(r.appointment_attended, r.appointmentCnt),
+  };
+}
+
+const smartRound = v => v<0?0:(v%1>=0.5?Math.ceil(v):Math.floor(v));
+const N  = v => Number.isFinite(v) ? smartRound(v).toLocaleString() : '—';
+const N7 = v => Number.isFinite(v) ? smartRound(v/7).toLocaleString() : '—';
+const P2 = v => Number.isFinite(v) ? v.toFixed(2)+'%' : '—';
+const pv = (a,b) => b ? P2((a/b)*100) : '—';
+
+function renderAll(rows) {
+  if (rows.length === 0) {
+    document.getElementById('funnelSub').textContent = '0 Campaigns';
+    document.getElementById('funnelBody').innerHTML  = `<div class="empty-state"><div class="empty-icon">📂</div><p>No data found.</p></div>`;
+    document.getElementById('citySub').textContent   = '0 Cities';
+    document.getElementById('cityWrap').innerHTML    = `<div class="empty-state"><div class="empty-icon">🏙️</div><p>No data available.</p></div>`;
+    return;
+  }
+
+  const C   = rows.map(r => calc(r));
+  const sum = k => C.reduce((s,c)=>s+(c[k]||0),0);
+  const T   = { ul:sum('ul'),at:sum('at'),co:sum('co'),lt:sum('lt'),c1:sum('c1'),c2:sum('c2'),c3:sum('c3'),c4:sum('c4'),ap:sum('ap'),at2:sum('at2') };
+
+  // ── TOTAL FUNNEL ──────────────────────────────────────────────
+  document.getElementById('funnelSub').textContent = `${rows.length} Campaign${rows.length!==1?'s':''}`;
+
+  const fDef = [
+    { type:'count', lbl:'Unique Leads',          v: T.ul  },
+    { type:'pct',   lbl:'Attempt Rate',          v: pv(T.at,  T.ul)  },
+    { type:'pct',   lbl:'Connectivity',          v: pv(T.co,  T.at)  },
+    { type:'pct',   lbl:'Calls < 30s',           v: pv(T.lt,  T.co)  },
+    { type:'pct',   lbl:'Calls 30s – 1m',        v: pv(T.c1,  T.co)  },
+    { type:'pct',   lbl:'Calls 1m – 2m',         v: pv(T.c2,  T.co)  },
+    { type:'pct',   lbl:'Calls 2m – 3m',         v: pv(T.c3,  T.co)  },
+    { type:'pct',   lbl:'Calls > 3m',            v: pv(T.c4,  T.co)  },
+    { type:'count', lbl:'Appointments',          v: T.ap  },
+    { type:'pct',   lbl:'Appointment Rate',      v: pv(T.ap,  T.co)  },
+    { type:'count', lbl:'Appointments Attended', v: T.at2 },
+    { type:'pct',   lbl:'Attendance Rate',       v: pv(T.at2, T.ap)  },
+  ];
+
+  let fh = '<table class="funnel-table">';
+  fDef.forEach(r => {
+    if (r.type==='count') {
+      fh += `<tr class="row-count"><td class="lbl-main">${r.lbl}</td><td class="val-main">${N7(r.v)}</td></tr>`;
+    } else {
+      fh += `<tr class="row-pct"><td class="lbl-sub">${r.lbl}</td><td class="val-sub">${r.v}</td></tr>`;
+    }
+  });
+  fh += '</table>';
+  document.getElementById('funnelBody').innerHTML = fh;
+
+  // ── CITY MATRIX ───────────────────────────────────────────────
+  const cityMap = {};
+  rows.forEach((r,i) => {
+    const city = normalizeCity(r.final_datacity);
+    if (!cityMap[city]) cityMap[city] = { ul:0,at:0,co:0,lt:0,c1:0,c2:0,c3:0,c4:0,ap:0,at2:0 };
+    const m=cityMap[city], c=C[i];
+    ['ul','at','co','lt','c1','c2','c3','c4','ap','at2'].forEach(k => m[k]+=c[k]||0);
+  });
+
+  const activeCities = [
+    ...CITIES.filter(c => cityMap[c]),
+    ...Object.keys(cityMap).filter(c => !CITIES.includes(c) && c!=='Unknown'),
+    ...(cityMap['Unknown'] ? ['Unknown'] : []),
+  ];
+
+  document.getElementById('citySub').textContent = `${activeCities.length} Cit${activeCities.length!==1?'ies':'y'}`;
+
+  // Global benchmark percentages
+  const bench = {
+    atP:  T.ul  ? (T.at /T.ul )*100 : 0,
+    coP:  T.at  ? (T.co /T.at )*100 : 0,
+    ltP:  T.co  ? (T.lt /T.co )*100 : 0,
+    c1P:  T.co  ? (T.c1 /T.co )*100 : 0,
+    c2P:  T.co  ? (T.c2 /T.co )*100 : 0,
+    c3P:  T.co  ? (T.c3 /T.co )*100 : 0,
+    c4P:  T.co  ? (T.c4 /T.co )*100 : 0,
+    apP:  T.co  ? (T.ap /T.co )*100 : 0,
+    at2P: T.ap  ? (T.at2/T.ap )*100 : 0,
+  };
+
+  function getCityPct(m, pKey) {
+    const map = {
+      atP:  m.ul  ? (m.at /m.ul )*100 : null,
+      coP:  m.at  ? (m.co /m.at )*100 : null,
+      ltP:  m.co  ? (m.lt /m.co )*100 : null,
+      c1P:  m.co  ? (m.c1 /m.co )*100 : null,
+      c2P:  m.co  ? (m.c2 /m.co )*100 : null,
+      c3P:  m.co  ? (m.c3 /m.co )*100 : null,
+      c4P:  m.co  ? (m.c4 /m.co )*100 : null,
+      apP:  m.co  ? (m.ap /m.co )*100 : null,
+      at2P: m.ap  ? (m.at2/m.ap )*100 : null,
+    };
+    return map[pKey] ?? null;
+  }
+
+  // Color: ONLY text color, no background pill — works on any row bg
+  function getClr(cityVal, benchVal) {
+    if (cityVal === null) return 'clr-neutral';
+    return cityVal >= benchVal ? 'clr-green' : 'clr-red';
+  }
+
+  const cDef = [
+    { type:'count', lbl:'Unique Leads',          vKey:'ul'   },
+    { type:'pct',   lbl:'Attempt Rate',          pKey:'atP'  },
+    { type:'pct',   lbl:'Connectivity',          pKey:'coP'  },
+    { type:'pct',   lbl:'Call < 30s',            pKey:'ltP'  },
+    { type:'pct',   lbl:'Call 30s – 1m',         pKey:'c1P'  },
+    { type:'pct',   lbl:'Call 1m – 2m',          pKey:'c2P'  },
+    { type:'pct',   lbl:'Call 2m – 3m',          pKey:'c3P'  },
+    { type:'pct',   lbl:'Call > 3m',             pKey:'c4P'  },
+    { type:'count', lbl:'Appointments',          vKey:'ap'   },
+    { type:'pct',   lbl:'Appointment Rate',      pKey:'apP'  },
+    { type:'count', lbl:'Appointments Attended', vKey:'at2'  },
+    { type:'pct',   lbl:'Attendance Rate',       pKey:'at2P' },
+  ];
+
+  let ch = `<table class="matrix-table">
+    <thead><tr>
+      <th>Metric</th>
+      <th class="th-total">Total</th>
+      ${activeCities.map(c => `<th>${c}</th>`).join('')}
+    </tr></thead>
+    <tbody>`;
+
+  cDef.forEach(row => {
+    if (row.type === 'count') {
+      ch += `<tr class="tr-count">
+        <td class="col-metric">${row.lbl}</td>
+        <td class="col-total">${N(T[row.vKey])}</td>`;
+      activeCities.forEach(city => {
+        ch += `<td>${N(cityMap[city][row.vKey])}</td>`;
+      });
+      ch += `</tr>`;
+    } else {
+      const globalPct = bench[row.pKey];
+      ch += `<tr class="tr-pct">
+        <td class="col-metric">${row.lbl}</td>
+        <td class="col-total">${P2(globalPct)}</td>`;
+      activeCities.forEach(city => {
+        const cp  = getCityPct(cityMap[city], row.pKey);
+        const cls = getClr(cp, globalPct);
+        ch += `<td class="${cls}">${cp !== null ? P2(cp) : '—'}</td>`;
+      });
+      ch += `</tr>`;
+    }
+  });
+
+  ch += '</tbody></table>';
+  document.getElementById('cityWrap').innerHTML = ch;
+}
+</script>
+</body>
+</html>
